@@ -402,8 +402,7 @@
     "displayName": "Nex",
     "imageFileName": "Nex.png",
     "npcIds": [
-      11278,
-      11282
+      11278
     ],
     "trackedDrops": [
       {

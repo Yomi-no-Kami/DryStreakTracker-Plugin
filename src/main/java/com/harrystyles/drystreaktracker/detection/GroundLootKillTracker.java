@@ -60,6 +60,8 @@ public class GroundLootKillTracker {
     private static final int YAMA_NPC_ID = 14176;
     private static final int YAMA_DESPAWN_LOOT_WAIT_TICKS = 4;
 
+    private static final String WHISPERER_ENCOUNTER_ID = "the_whisperer";
+
     /*
      * Emergency fallback only.
      *
@@ -294,13 +296,21 @@ public class GroundLootKillTracker {
 
         PendingDeath oldestMatch = null;
 
+        boolean whisperer = WHISPERER_ENCOUNTER_ID.equals(encounter.getEncounterId());
+
         for (PendingDeath pendingDeath : pendingDeaths) {
             if (pendingDeath == null
                     || !encounter.getEncounterId().equals(pendingDeath.encounterId)) {
                 continue;
             }
 
-            if (oldestMatch == null || pendingDeath.deathTick < oldestMatch.deathTick) {
+            if (whisperer && pendingDeath.despawnTick < 0) {
+                continue;
+            }
+
+            if (oldestMatch == null
+                    || (whisperer && pendingDeath.deathTick > oldestMatch.deathTick)
+                    || (!whisperer && pendingDeath.deathTick < oldestMatch.deathTick)) {
                 oldestMatch = pendingDeath;
             }
         }
@@ -355,6 +365,14 @@ public class GroundLootKillTracker {
 
                 iterator.remove();
                 noLootDeaths.add(pendingDeath);
+
+                continue;
+            }
+
+            if (WHISPERER_ENCOUNTER_ID.equals(pendingDeath.encounterId)) {
+                if (currentTick - pendingDeath.deathTick > DEATH_FALLBACK_TICKS) {
+                    iterator.remove();
+                }
 
                 continue;
             }
@@ -456,6 +474,13 @@ public class GroundLootKillTracker {
     public void finalizeDeath(PendingDeath pendingDeath, int tick) {
         if (pendingDeath == null) {
             return;
+        }
+
+        if (WHISPERER_ENCOUNTER_ID.equals(pendingDeath.encounterId)) {
+            pendingDeaths.removeIf(otherDeath ->
+                    otherDeath != null
+                            && WHISPERER_ENCOUNTER_ID.equals(otherDeath.encounterId)
+                            && otherDeath.deathTick <= pendingDeath.deathTick);
         }
 
         removeFinalizedDeath(
