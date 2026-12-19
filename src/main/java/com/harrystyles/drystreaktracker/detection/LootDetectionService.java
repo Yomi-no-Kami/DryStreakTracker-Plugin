@@ -4,10 +4,7 @@ import com.harrystyles.drystreaktracker.DryStreakTrackerConfig;
 import com.harrystyles.drystreaktracker.cosmetic.SmokeLootbeamManager;
 import com.harrystyles.drystreaktracker.discord.DiscordWebhookService;
 import com.harrystyles.drystreaktracker.discord.DropScreenshotService;
-import com.harrystyles.drystreaktracker.encounter.EncounterDefinition;
-import com.harrystyles.drystreaktracker.encounter.EncounterLootType;
-import com.harrystyles.drystreaktracker.encounter.EncounterRegistry;
-import com.harrystyles.drystreaktracker.encounter.EncounterStats;
+import com.harrystyles.drystreaktracker.encounter.*;
 import com.harrystyles.drystreaktracker.encounter.tracking.EncounterTrackerManager;
 import com.harrystyles.drystreaktracker.encounter.tracking.RecentDrop;
 import com.harrystyles.drystreaktracker.ui.DryStreakSidebarPanel;
@@ -548,14 +545,14 @@ public class LootDetectionService {
 
             if (stats != null && stats.isNewDryRecordThisKill()) {
 
-                if (config.showChatboxMessages()) {
+                if (shouldShowEncounterChatboxMessages(encounter)) {
                     sendDryRecordChatboxMessage(encounter, stats);
                 }
 
                 return;
             }
 
-            if (config.showChatboxMessages()) {
+            if (shouldShowEncounterChatboxMessages(encounter)) {
                 sendDryKillChatboxMessage(encounter);
             }
 
@@ -564,7 +561,7 @@ public class LootDetectionService {
 
         if (stats != null && stats.isNewDryRecordThisKill()) {
 
-            if (config.showChatboxMessages()) {
+            if (shouldShowEncounterChatboxMessages(encounter)) {
                 sendDryRecordChatboxMessage(encounter, stats);
             }
         }
@@ -655,14 +652,14 @@ public class LootDetectionService {
         clearPendingPetDryResult();
 
         if (newDryRecord) {
-            if (config.showChatboxMessages()) {
+            if (shouldShowEncounterChatboxMessages(encounter)) {
                 sendDryRecordChatboxMessage(encounter, dryStreak);
             }
 
             return;
         }
 
-        if (config.showChatboxMessages()) {
+        if (shouldShowEncounterChatboxMessages(encounter)) {
             sendDryKillChatboxMessage(encounter, dryStreak);
         }
     }
@@ -793,7 +790,7 @@ public class LootDetectionService {
 
         EncounterStats stats = trackerManager.getStats(encounter.getEncounterId());
 
-        if (config.showChatboxMessages()) {
+        if (shouldShowEncounterChatboxMessages(encounter)) {
             sendDropChatboxMessage(encounter, itemName, quantity, pet, stats);
         }
     }
@@ -1071,6 +1068,28 @@ public class LootDetectionService {
         }
 
         return "Item " + itemId;
+    }
+
+    /**
+     * Determines whether chatbox messages should be displayed
+     * for an encounter based on its enabled tracked drops.
+     */
+    private boolean shouldShowEncounterChatboxMessages(EncounterDefinition encounter) {
+        if (!config.showChatboxMessages() || encounter == null) {
+            return false;
+        }
+
+        if (isPetTrackingEnabledForEncounter(encounter)) {
+            return true;
+        }
+
+        for (EncounterDropDefinition drop : encounter.getTrackedDrops()) {
+            if (drop != null && trackerManager.isDropEnabled(encounter.getEncounterId(), drop.getItemId())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void sendDryRecordChatboxMessage(EncounterDefinition encounter, int recordStreak) {
